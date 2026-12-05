@@ -49,9 +49,10 @@ export class AdmissionClosedError extends Error {}
  * it has closed.
  *
  * Both ends are compared as instants, so the office's +05:30 deadline is the
- * same moment everywhere. Only the clock on the applicant's own device can be
- * wrong, which is why Code.gs checks the window again on the server — that is
- * the copy that decides whether a row is written.
+ * same moment everywhere. With `features.erp` on, THIS is the only gate:
+ * Chalked's form is left switched on all year on purpose, so the dates here
+ * decide when families can apply. (With the switch off, Code.gs checks the
+ * window again on the server.)
  */
 export function admissionWindowState(now = new Date()) {
   const at = now.getTime();
@@ -230,9 +231,8 @@ export function draftReference(draft, medium) {
  * opaque — we would lose the reference and could not tell success from
  * failure.)
  */
-/* Exported because the ERP adapter in erp-admission.js writes through it
-   rather than instead of it: the PBAB/27/B/V/00001 series is minted by
-   the Apps Script counter, and nothing in a static site can mint it. */
+/* The transport while `features.erp` is off. With it on, erp-admission.js
+   replaces it and the sheet is not written at all. */
 export async function postToSheet({ data, clientRef, medium }) {
   const endpoint = config.admissionEndpoint;
   if (!endpoint) return { synced: false, syncError: 'not-configured' };

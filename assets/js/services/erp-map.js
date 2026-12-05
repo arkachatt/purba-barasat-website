@@ -120,31 +120,117 @@ export function galleryPhotos(items) {
 const digits = (value) => String(value || '').replace(/\D+/g, '');
 
 /**
+ * The form's question names, as the school's student fields are keyed in Chalked.
+ *
+ * Chalked refuses a whole application over one key it does not know
+ * (`{"detail": "unknown field: …"}`), and the website's names were never its
+ * names: the tenants carry `father_name`, `blood_group`, `address_pin`. A
+ * question missing from this map is NOT sent — it stays in the sheet, which is
+ * the register of record — so adding a question to data/site.js can never be
+ * the reason an application bounces. To carry a new one, give it a student
+ * field in BOTH tenants (Website → Admission form in Chalked) and add it here.
+ *
+ * Deliberately absent: `class` and `nameEn` — they are `class_name` and `name`
+ * at the top of the body. Aadhaar, PEN and APAAR are unique identifiers in
+ * Chalked; it accepts them from this form and checks them only for format,
+ * never against other students, so the office meets a clash when it admits.
+ */
+export const CHALKED_KEYS = {
+  nameBn: 'name_bn',
+  dob: 'dob',
+  gender: 'gender',
+  category: 'social_category',
+  religion: 'religion',
+  bloodGroup: 'blood_group',
+  bpl: 'bpl',
+  aadhaar: 'aadhaar',
+  pen: 'pen_number',
+  apaar: 'apaar_id',
+  father: 'father_name',
+  fatherOccupation: 'father_occupation',
+  mother: 'mother_name',
+  motherOccupation: 'mother_occupation',
+  guardian: 'guardian_name',
+  guardianOccupation: 'guardian_occupation',
+  phone: 'guardian_phone',
+  village: 'address_village',
+  postOffice: 'address_post_office',
+  policeStation: 'address_police_station',
+  district: 'address_district',
+  pin: 'address_pin',
+  lastSchool: 'last_school',
+  lastClass: 'last_class',
+  bankAccount: 'bank_account',
+  bankName: 'bank_name',
+  branchName: 'bank_branch',
+  ifsc: 'bank_ifsc',
+  micr: 'bank_micr',
+};
+
+/** Where the form's wording of a choice is not Chalked's. Chalked matches a
+    choice ignoring case (General = GENERAL), so only real differences live here. */
+const CHALKED_VALUES = {
+  religion: { Other: 'Others' },
+  /* the form prints a true minus sign (−); Chalked's options use a hyphen */
+  bloodGroup: (v) => v.replace(/\u2212/g, '-'),
+  /* typed with spaces ("1234 5678 9012"); Chalked holds the digits — Aadhaar's
+     field is twelve characters long */
+  aadhaar: (v) => v.replace(/\D+/g, ''),
+  apaar: (v) => v.replace(/\D+/g, ''),
+  micr: (v) => v.replace(/\D+/g, ''),
+};
+
+const ROMAN = { I: 1, V: 5, X: 10 };
+
+/** 'Class VI' → '6': Chalked's class names are the numbers. */
+export function chalkedClass(label) {
+  const roman = String(label || '').replace(/^class\s+/i, '').trim().toUpperCase();
+  if (/^\d+$/.test(roman)) return roman;
+  if (!/^[IVX]+$/.test(roman)) return '';
+  let total = 0;
+  for (let i = 0; i < roman.length; i += 1) {
+    const here = ROMAN[roman[i]];
+    const next = ROMAN[roman[i + 1]] || 0;
+    total += here < next ? -here : here;
+  }
+  return String(total);
+}
+
+function chalkedValue(name, value) {
+  const rule = CHALKED_VALUES[name];
+  if (!rule) return value;
+  return typeof rule === 'function' ? rule(value) : (rule[value] ?? value);
+}
+
+/**
  * One application, as Chalked wants it.
  *
- * `values` is built by walking the form schema rather than a hand-written list
- * of keys, so a question added to data/site.js is carried here without anyone
- * remembering to, and a field a stream omits is omitted here too.
- *
- * Three keys are added that are not questions: `websiteReference` joins this
- * row to the PBAB number on the family's printed form, `clientRef` makes a
- * duplicate findable if a retry ever files one, and `medium` records which
- * register it belongs to even though the tenant already implies it.
+ * `values` is built by walking the form schema, so a field a stream omits is
+ * omitted here too, and translated through CHALKED_KEYS. `known`, when given,
+ * is the set of keys the tenant's live admission form defines: anything else
+ * is dropped too, so a field one tenant has and the other lacks costs that
+ * field, not the application.
  *
  * Unanswered optional fields are left out rather than sent empty, so the ERP
- * sees "not asked" rather than "asked and blank".
+ * sees "not asked" rather than "asked and blank". The website's own reference
+ * cannot travel (no tenant has a field for it); the office joins the two
+ * registers on name and phone.
  */
-export function admissionPayload({ data, medium, clientRef, websiteRef }) {
+export function admissionPayload({ data, medium, known = null }) {
   const values = {};
   for (const field of allFields(formFor(medium))) {
+    const key = CHALKED_KEYS[field.name];
+    if (!key || (known && !known.has(key))) continue;
     const value = (data[field.name] ?? '').toString().trim();
-    if (value) values[field.name] = value;
+    if (value) values[key] = chalkedValue(field.name, value);
   }
-  values.websiteReference = websiteRef || '';
-  values.clientRef = clientRef || '';
-  values.medium = medium || '';
-
-  return { name: data.nameEn || '', phone: digits(data.phone), values };
+  const className = chalkedClass(data.class);
+  return {
+    name: data.nameEn || '',
+    phone: digits(data.phone),
+    ...(className ? { class_name: className } : {}),
+    values,
+  };
 }
 
 /**
@@ -165,7 +251,9 @@ export function queryPayload(data) {
   return {
     name: data.name || '',
     phone: digits(data.mobile),
-    ...(email ? { email, confirm_email: email } : {}),
+    /* never `confirm_email`: on Chalked that is the bot trap, and anything in
+       it refuses the enquiry as spam */
+    ...(email ? { email } : {}),
     message: preface ? `${preface}\n\n${data.message || ''}` : (data.message || ''),
   };
 }

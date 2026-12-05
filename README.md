@@ -139,10 +139,10 @@ filed in the wrong register cannot be taken back out of it.
 
 Submitting does three things, in this order:
 
-1. **Posts to a Google Sheet** through a Google Apps Script web app, which
-   returns the official reference number. Set the endpoint in
-   `assets/js/config.js`; the script and its ten-minute deployment guide are
-   in `integrations/admission-sheet/`.
+1. **Posts to the school's Chalked register** (`features.erp` on), which
+   returns the reference number the family prints (`ADM-…`). With the switch
+   off it posts to a Google Sheet through the Apps Script in
+   `integrations/admission-sheet/` instead.
 2. **Builds and downloads a one-page A4 PDF** — the form the guardian prints,
    signs and brings to school, with signature lines and an office-use box.
 3. **Hands over to the confirmation page**, which can download the PDF again.

@@ -46,7 +46,7 @@ export const features = {
      every one of those reads falls back to the data in this file, which is
      also what `tools/prerender.py` deliberately bakes. The tenant codes and
      timeouts are in assets/js/config.js; this is only the switch. */
-  erp: false,
+  erp: true,
 };
 
 /**

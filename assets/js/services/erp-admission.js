@@ -1,25 +1,28 @@
 /**
- * erp-admission.js — an application goes to the sheet AND to the ERP.
+ * erp-admission.js — an application goes to Chalked, and only to Chalked.
  *
- * Not "instead of". The reference a family quotes — PBAB/27/B/V/00001 — is
- * minted by the Apps Script's own counter under a script lock, and nothing in
- * a static site can mint that series: `localReference()` only produces the
- * random `W-` form that means "never registered". So the sheet stays the
- * authority and Chalked is a second, best-effort destination.
+ * Chalked is the school's register: the office reads applications in Website →
+ * Applications and admits from there. The Google Sheet is no longer written
+ * (`postToSheet` in admission.js remains only for a site with `features.erp`
+ * off). So the reference a family prints is the one Chalked mints —
+ * `ADM-20261206-7F3A` — and when Chalked cannot be reached the form falls back,
+ * as it always has, to the website's `W-` reference, which tells the office the
+ * printout never arrived online.
  *
- * ORDER MATTERS. The sheet is written first and alone; the ERP write cannot
- * throw, cannot delay the reference, and cannot change what the PDF prints.
- * During the admission rush a whole cybercafé sits behind one address, so a
- * 429 from Chalked is an ordinary afternoon — and it must never be the reason
- * a child's application has no number on it.
+ * Every question travels, Aadhaar, PEN, APAAR and MICR included. Chalked
+ * checks those identifiers for format only — never whether another student
+ * already holds one, which would tell a stranger who is enrolled — so the
+ * office meets any clash when it admits the child.
  *
- * DUPLICATES. Chalked has no idempotency key, so a second POST is a second
- * application, not an update. That shapes the retry rule below.
+ * RETRIES. Chalked has no idempotency key, so a retry after a timeout may file
+ * a second application for the same child. With Chalked the only register, a
+ * missing application is worse than a duplicate the office can reject, so a
+ * retry always sends.
  */
 import { config } from '../config.js';
-import { erpErrorKind, erpPost } from './erp.js';
+import { erpErrorKind, erpGet, erpPost } from './erp.js';
 import { admissionPayload } from './erp-map.js';
-import { postToSheet, setSubmitAdapter } from './admission.js';
+import { setSubmitAdapter } from './admission.js';
 
 /** Which register this medium belongs to. Unknown falls back the way the
     rest of the code does, to Bengali — a wrong guess here is the wrong
@@ -28,50 +31,36 @@ function tenantFor(medium) {
   return config.erp.tenants[medium] || config.erp.tenants.bengali;
 }
 
-/**
- * Should a retry speak to the ERP again?
- *
- * Only when we know the first attempt never arrived. A connection that was
- * never established ('network') and an explicit refusal to serve us yet
- * ('rate-limited') are both safe to repeat. A timeout is NOT: the server may
- * have written the row and merely failed to tell us in time, and sending
- * again would file a second application for the same child. A missing mirror
- * row costs the office a lookup; a duplicate costs a family a place.
- */
-function safeToRepeat(erpError) {
-  return erpError === 'network' || erpError === 'rate-limited';
+/* The keys each tenant's live admission form defines, fetched once per page
+   load. Sending only these is what keeps one tenant's missing field from
+   refusing a whole application. A failed read sends the full mapped set and
+   lets Chalked judge it. */
+const knownFields = {};
+function fieldsOf(tenant) {
+  if (!knownFields[tenant]) {
+    knownFields[tenant] = erpGet(tenant, '/admission-form')
+      .then((form) => new Set((form.fields || []).map((f) => f.key)))
+      .catch(() => { delete knownFields[tenant]; return null; });
+  }
+  return knownFields[tenant];
 }
 
-async function postToChalked({ data, clientRef, medium, websiteRef }) {
+/** The receipt's `syncError` for a failure, in the words admission.js uses. */
+function syncErrorFor(err) {
+  const kind = erpErrorKind(err);
+  return kind === 'rejected' || kind === 'http-4xx' ? 'rejected' : 'unreachable';
+}
+
+export async function erpSubmitAdapter({ data, medium }) {
+  const tenant = tenantFor(medium);
   try {
-    const out = await erpPost(
-      tenantFor(medium), '/admissions',
-      admissionPayload({ data, medium, clientRef, websiteRef }),
-    );
-    return out?.reference
-      ? { erpReference: out.reference, erpSynced: true, erpError: null }
-      : { erpReference: null, erpSynced: false, erpError: 'rejected' };
+    const known = await fieldsOf(tenant);
+    const out = await erpPost(tenant, '/admissions', admissionPayload({ data, medium, known }));
+    if (!out?.reference) return { synced: false, syncError: 'rejected' };
+    return { synced: true, syncError: null, reference: out.reference };
   } catch (err) {
-    return { erpReference: null, erpSynced: false, erpError: erpErrorKind(err) };
+    return { synced: false, syncError: syncErrorFor(err) };
   }
-}
-
-export async function erpSubmitAdapter({ data, clientRef, medium, previous }) {
-  const sheet = await postToSheet({ data, clientRef, medium });
-
-  /* On a retry, `previous` carries what the ERP said last time. If it already
-     has our application, or might have, leave it alone. */
-  if (previous && previous.erpSynced) {
-    return { ...sheet, erpReference: previous.erpReference, erpSynced: true, erpError: null };
-  }
-  if (previous && previous.erpError && !safeToRepeat(previous.erpError)) {
-    return { ...sheet, erpReference: null, erpSynced: false, erpError: previous.erpError };
-  }
-
-  const erp = await postToChalked({
-    data, clientRef, medium, websiteRef: sheet.reference,
-  });
-  return { ...sheet, ...erp };
 }
 
 export function installErpSubmit() { setSubmitAdapter(erpSubmitAdapter); }
