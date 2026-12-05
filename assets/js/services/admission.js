@@ -287,12 +287,6 @@ export async function submitApplication({ data, clientRef, medium }) {
     submittedAt: new Date(),
     synced: Boolean(result.synced),
     syncError: result.syncError ?? null,
-    /* The school's register number, from the ERP, beside the one the family
-       quotes. Null whenever the ERP was not reached — which never costs the
-       applicant anything, because `reference` above is what the form prints. */
-    erpReference: result.erpReference ?? null,
-    erpSynced: Boolean(result.erpSynced),
-    erpError: result.erpError ?? null,
     medium,
     clientRef,
     data,
@@ -340,29 +334,18 @@ export function loadSubmission() {
   try { return JSON.parse(sessionStorage.getItem(SUBMISSION_KEY)) || null; } catch { return null; }
 }
 
-/** Re-send an application the office never received, under its original key. */
+/** Re-send an application the office never received, under its original key:
+    the same `clientRef`, so if the first send did arrive the register answers
+    with that reference instead of filing the child twice. */
 export async function retrySubmission(receipt) {
   /* The medium has to travel with the retry. Without it the script falls back
      to Bengali, and an English application that failed the first time would
      quietly land in the wrong register on the second. */
   const result = await submitAdapter({
     data: receipt.data, clientRef: receipt.clientRef, medium: receipt.medium,
-    /* The whole receipt, so an adapter writing to a second destination can
-       see what that destination already said. The ERP has no idempotency
-       key, so "did this arrive last time?" is a question only the caller can
-       answer — see safeToRepeat() in erp-admission.js. */
-    previous: receipt,
   });
   if (!result?.synced) {
-    return {
-      ...receipt,
-      syncError: result?.syncError || 'unreachable',
-      /* A retry can reach the ERP even when the sheet refuses, so carry back
-         whatever it said rather than leaving the first attempt's verdict. */
-      erpReference: result?.erpReference ?? receipt.erpReference ?? null,
-      erpSynced: Boolean(result?.erpSynced ?? receipt.erpSynced),
-      erpError: result?.erpError ?? receipt.erpError ?? null,
-    };
+    return { ...receipt, syncError: result?.syncError || 'unreachable' };
   }
 
   const updated = {
@@ -371,9 +354,6 @@ export async function retrySubmission(receipt) {
     submittedAt: new Date(receipt.submittedAt),
     synced: true,
     syncError: null,
-    erpReference: result.erpReference ?? receipt.erpReference ?? null,
-    erpSynced: Boolean(result.erpSynced ?? receipt.erpSynced),
-    erpError: result.erpError ?? null,
   };
   saveSubmission(updated);
   clearDraft(receipt.medium);

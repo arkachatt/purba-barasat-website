@@ -14,10 +14,10 @@
  * already holds one, which would tell a stranger who is enrolled — so the
  * office meets any clash when it admits the child.
  *
- * RETRIES. Chalked has no idempotency key, so a retry after a timeout may file
- * a second application for the same child. With Chalked the only register, a
- * missing application is worse than a duplicate the office can reject, so a
- * retry always sends.
+ * RETRIES. Every send carries the form's `clientRef` as `client_ref`. Chalked
+ * answers a client_ref it already holds with the FIRST application's
+ * reference and files nothing, so a retry after a timeout — when the first
+ * send may well have arrived — is always safe to make.
  */
 import { config } from '../config.js';
 import { erpErrorKind, erpGet, erpPost } from './erp.js';
@@ -51,11 +51,13 @@ function syncErrorFor(err) {
   return kind === 'rejected' || kind === 'http-4xx' ? 'rejected' : 'unreachable';
 }
 
-export async function erpSubmitAdapter({ data, medium }) {
+export async function erpSubmitAdapter({ data, medium, clientRef }) {
   const tenant = tenantFor(medium);
   try {
     const known = await fieldsOf(tenant);
-    const out = await erpPost(tenant, '/admissions', admissionPayload({ data, medium, known }));
+    const out = await erpPost(
+      tenant, '/admissions', admissionPayload({ data, medium, known, clientRef }),
+    );
     if (!out?.reference) return { synced: false, syncError: 'rejected' };
     return { synced: true, syncError: null, reference: out.reference };
   } catch (err) {
@@ -63,4 +65,9 @@ export async function erpSubmitAdapter({ data, medium }) {
   }
 }
 
-export function installErpSubmit() { setSubmitAdapter(erpSubmitAdapter); }
+/* Fetched as the page loads rather than on Submit, so the family's click waits
+   on the one POST that matters, not on a GET before it. */
+export function installErpSubmit() {
+  setSubmitAdapter(erpSubmitAdapter);
+  for (const tenant of new Set(Object.values(config.erp.tenants))) fieldsOf(tenant);
+}

@@ -53,7 +53,7 @@ class AdmissionConfirmation extends SiteComponent {
           </p>
 
           ${when(receipt && !receipt.synced, () => html`
-            <state-alert tone="status" heading="Your details were not sent online"
+            <state-alert tone="error" heading="Your details were not sent online"
                          action="Try sending again">
               ${receipt.syncError === 'not-configured'
                 ? 'The school\'s online register is not connected yet, so this reference was issued by the website.'
@@ -82,10 +82,6 @@ class AdmissionConfirmation extends SiteComponent {
           <div class="confirmation-ref-meta">
             ${receipt ? [receipt.data?.nameEn || '—', receipt.data?.class, mediumLabel(receipt), when_].filter(Boolean).join(' · ') : 'No application found on this device'}
           </div>
-          ${when(receipt?.erpReference, () => html`
-            <div class="confirmation-ref-meta">
-              School register no. ${receipt.erpReference}
-            </div>`)}
           <button type="button" class="btn btn-primary btn-lg" data-download
                   ${raw(receipt ? '' : 'disabled')}>
             ${raw(icon('download', 18))}Download application PDF

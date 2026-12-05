@@ -141,7 +141,12 @@ Written down so they are not rediscovered from scratch each time:
   checks those for format only, never against other students).
   Chalked's admission form stays switched ON all year: the window dates in
   `admissionWindow` (`site.js`) are the only thing that opens and closes
-  applications, so update them each session.
+  applications, so update them each session. That gate is the browser's
+  alone (a wrong device clock or a hand-made request can still file outside
+  it) — accepted deliberately.
+  Every send carries the form's `clientRef` as `client_ref`; Chalked answers
+  a repeat with the first reference, so "Try sending again" never files a
+  child twice.
   Enquiries go to Chalked too (Website → Queries). Notices and gallery come
   from `purba-barasat`'s CMS and fall back to `site.js` while it has none.
 - The three legal pages were written from supplied templates and have not
