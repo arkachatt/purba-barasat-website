@@ -1240,7 +1240,7 @@ export const academics = {
       /* Supplied by the department, December 2026. */
       sections: [
         { heading: 'About the department', blocks: [
-          { type: 'p', text: 'Our Commerce department has 28 years of experience. Students from other schools also take admission to our Commerce section. Each year we teach around 250 students in the section, using smart-class facilities and traditional methods as each lesson requires.' },
+          { type: 'p', text: 'Our Commerce department has been teaching since the 1989–90 session, more than 35 years. Students from other schools also take admission to our Commerce section. Each year we teach around 250 students in the section, using smart-class facilities and traditional methods as each lesson requires.' },
         ] },
         { heading: 'Why choose Commerce at PBAB', blocks: [
           { type: 'p', text: 'We guide students who want to become Chartered Accountants (CA), Company Secretaries (CS) or Cost and Management Accountants (CMA), and we give careful guidance on other careers too. Our former students are well settled in India and abroad.' },
