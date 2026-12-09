@@ -50,10 +50,11 @@ import sys
 CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
 ORIGIN = 'http://localhost:8000/'
 
-# The twelve pages that are meant to be found; see the robots meta on each.
+# The thirteen pages that are meant to be found; see the robots meta on each.
 PAGES = [
     'index.html', 'about.html', 'hm.html', 'admission.html', 'notice.html',
-    'teachers.html', 'students.html', 'administration.html', 'contact.html',
+    'teachers.html', 'students.html', 'administration.html', 'academics.html',
+    'contact.html',
     'terms-of-service.html', 'terms-and-conditions.html', 'privacy-policy.html',
 ]
 

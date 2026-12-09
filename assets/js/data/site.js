@@ -118,6 +118,15 @@ export const navigation = [
      convention knows it does. A named item costs one slot on the bar. */
   { label: 'Home',              bn: 'হোম',                  href: 'index.html' },
   { label: 'About Us',          bn: 'আমাদের সম্পর্কে',       href: 'about.html' },
+  /* The three Higher Secondary streams. The hash picks the stream — see
+     `streamFromHash` in components/academic-streams.js — so every item works
+     from the Academics page itself, as Administration's do. */
+  { label: 'Academics',         bn: 'পঠনপাঠন',               href: 'academics.html',
+    children: [
+      { label: 'Science Stream',  bn: 'বিজ্ঞান বিভাগ',   href: 'academics.html#science' },
+      { label: 'Arts Stream',     bn: 'কলা বিভাগ',       href: 'academics.html#arts' },
+      { label: 'Commerce Stream', bn: 'বাণিজ্য বিভাগ',   href: 'academics.html#commerce' },
+    ] },
   /* From HM's Desk and Notice are deliberately not on the bar: the home page
      carries both — the Headmaster's card with its Read more, and the notice
      strip with its View all notices — and they are in the footer's quick
@@ -1202,6 +1211,56 @@ export const administration = {
       short: 'Managing', icon: 'shield', members: [] },
     { id: 'finance-committee', label: 'Finance Committee', bn: 'অর্থ সমিতি',
       short: 'Finance', icon: 'file-text', members: [] },
+  ],
+};
+
+/**
+ * The Academics page: the three Higher Secondary streams as tabs, the way
+ * Administration shows its three bodies.
+ *
+ * A stream with no `sections` shows an empty state rather than a blank tab.
+ * Filling one in is adding `sections` (and, if there are any, `photos`) here,
+ * in the shape Commerce uses. With no hash in the URL the page opens on the
+ * first stream that has something to show.
+ *
+ * Photographs keep their own proportions — two of Commerce's are murals, one
+ * of them portrait, which the 4:3 crop of <photo-gallery> would cut in half —
+ * so each carries its width and height to hold its space while it loads.
+ */
+export const academics = {
+  emptyHeading: 'Not written yet',
+  emptyBody: 'This department has not sent its page yet. The school office can tell you about its subjects and admission in the meantime.',
+  streams: [
+    { id: 'science', label: 'Science Stream', bn: 'বিজ্ঞান বিভাগ', short: 'Science',
+      icon: 'graduation-cap', sections: [], photos: [] },
+    { id: 'arts', label: 'Arts Stream', bn: 'কলা বিভাগ', short: 'Arts',
+      icon: 'graduation-cap', sections: [], photos: [] },
+    { id: 'commerce', label: 'Commerce Stream', bn: 'বাণিজ্য বিভাগ', short: 'Commerce',
+      icon: 'graduation-cap',
+      /* Supplied by the department, December 2026. */
+      sections: [
+        { heading: 'About the department', blocks: [
+          { type: 'p', text: 'Our Commerce department has 28 years of experience. Students from other schools also take admission to our Commerce section. Each year we teach around 250 students in the section, using smart-class facilities and traditional methods as each lesson requires.' },
+        ] },
+        { heading: 'Why choose Commerce at PBAB', blocks: [
+          { type: 'p', text: 'We guide students who want to become Chartered Accountants (CA), Company Secretaries (CS) or Cost and Management Accountants (CMA), and we give careful guidance on other careers too. Our former students are well settled in India and abroad.' },
+          { type: 'p', text: 'Students from CBSE and ICSE schools also join us, for the flexibility in classroom attendance and in the language used in class. The department keeps a student-first approach, even after students have passed out.' },
+        ] },
+      ],
+      photos: [
+        { src: 'assets/img/commerce/entrance.jpg', width: 1600, height: 1200,
+          caption: 'The department’s entrance',
+          alt: 'The doorway to the Commerce department, with “Welcome to Commerce” painted above it and the department’s Bengali dedication plaque beside it.' },
+        { src: 'assets/img/commerce/subjects-mural.jpg', width: 1600, height: 1200,
+          caption: 'The subjects, taking flight',
+          alt: 'A painted mural of paper planes flying out of an open book along paths labelled Law, BSTD, Costing, Taxation, Accounts and Audit.' },
+        { src: 'assets/img/commerce/careers-mural.jpg', width: 1132, height: 1599,
+          caption: 'Where commerce can lead',
+          alt: 'A painted mural of balloons tied to a pencil, labelled CA, CS, CMA, MBA, CFA, LLB, Investment Banker, Income Tax, Tally-GST and Stock Market, beside a signpost reading Aspiration, Passion, Emotion.' },
+        { src: 'assets/img/commerce/balance-sheet.jpg', width: 1140, height: 1200,
+          caption: 'A balance sheet on the classroom wall',
+          alt: 'A balance sheet painted on the classroom wall, with liabilities — capital, general reserve, profit and loss, loan, sundry creditors, bank overdraft — set against fixed and current assets.' },
+      ] },
   ],
 };
 

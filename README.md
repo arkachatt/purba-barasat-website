@@ -24,6 +24,7 @@ ES modules need HTTP — opening `index.html` over `file://` will not work.
 |---|---|---|
 | Home | `index.html` | 01 · 1a–1d |
 | Administration | `administration.html` | — |
+| Academics | `academics.html` (`#science` `#arts` `#commerce`) | — |
 | Fee Structure | `fee-structure.html` | — |
 | Terms of Service | `terms-of-service.html` | — |
 | Terms and Conditions | `terms-and-conditions.html` | — |

@@ -35,6 +35,7 @@ INDEXED = {
     'teachers.html': BASE + 'teachers.html',
     'students.html': BASE + 'students.html',
     'administration.html': BASE + 'administration.html',
+    'academics.html': BASE + 'academics.html',
     'contact.html': BASE + 'contact.html',
     'terms-of-service.html': BASE + 'terms-of-service.html',
     'terms-and-conditions.html': BASE + 'terms-and-conditions.html',

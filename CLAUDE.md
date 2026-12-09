@@ -36,7 +36,7 @@ nothing changed produces no diff** — which makes it the staleness check too:
 python3 tools/prerender.py && git diff --quiet && echo "prerender is fresh"
 ```
 
-It covers the twelve indexed pages only. `admission-form.html` and
+It covers the thirteen indexed pages only. `admission-form.html` and
 `admission-submitted.html` are deliberately excluded — they are `noindex` and
 they are the two pages an application runs through.
 
@@ -79,7 +79,7 @@ from real families**. The office admits from there.
 
 ## 4. Search-engine rules
 
-- **12 pages are indexed**; the rest carry `noindex` with the reason written
+- **13 pages are indexed**; the rest carry `noindex` with the reason written
   beside the tag. That comment is what tells the next person when to remove
   it — keep it true.
 - `sitemap.xml` must list **exactly** the indexed pages. A sitemap naming a
