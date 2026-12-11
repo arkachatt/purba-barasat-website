@@ -178,6 +178,9 @@ const CHALKED_VALUES = {
   aadhaar: (v) => v.replace(/\D+/g, ''),
   apaar: (v) => v.replace(/\D+/g, ''),
   micr: (v) => v.replace(/\D+/g, ''),
+  /* typed with spaces ("98765 43210"); Chalked's phone field keeps what it is
+     sent, so send the digits — the same as the top-level `phone` */
+  phone: (v) => digits(v),
 };
 
 const ROMAN = { I: 1, V: 5, X: 10 };
@@ -212,11 +215,13 @@ function chalkedValue(name, value) {
  * field, not the application.
  *
  * Unanswered optional fields are left out rather than sent empty, so the ERP
- * sees "not asked" rather than "asked and blank". The website's own reference
- * cannot travel (no tenant has a field for it); the office joins the two
- * registers on name and phone.
+ * sees "not asked" rather than "asked and blank".
+ *
+ * `clientRef` is the form's own random id for this application. Chalked keeps
+ * it, and a second send with the same one gets the FIRST reference back and
+ * files nothing — which is what makes a retry after a timeout safe.
  */
-export function admissionPayload({ data, medium, known = null }) {
+export function admissionPayload({ data, medium, known = null, clientRef = null }) {
   const values = {};
   for (const field of allFields(formFor(medium))) {
     const key = CHALKED_KEYS[field.name];
@@ -229,6 +234,7 @@ export function admissionPayload({ data, medium, known = null }) {
     name: data.nameEn || '',
     phone: digits(data.phone),
     ...(className ? { class_name: className } : {}),
+    ...(clientRef ? { client_ref: clientRef } : {}),
     values,
   };
 }

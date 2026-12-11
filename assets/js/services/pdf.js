@@ -211,12 +211,14 @@ export async function buildApplicationPdf({ receipt }) {
   doc.text(`Application No.  ${receipt.reference}`, PAGE.margin, y);
   doc.setFont('helvetica', 'normal');
   doc.text(`Submitted  ${formatStamp(receipt.submittedAt)}`, PAGE.w - PAGE.margin, y, { align: 'right' });
+  /* Not received online: this printout is now the ONLY copy of the
+     application, so it must be impossible to miss at the counter. */
   if (!receipt.synced) {
-    y += 4.2;
-    doc.setFontSize(7.5); doc.setTextColor(110);
-    doc.text('Reference issued by the school website — not yet registered at the office.',
+    y += 4.6;
+    doc.setFont('helvetica', 'bold'); doc.setFontSize(9); doc.setTextColor(170, 20, 20);
+    doc.text('NOT RECEIVED ONLINE: bring this printout to the school office.',
       PAGE.margin, y);
-    doc.setTextColor(40);
+    doc.setFont('helvetica', 'normal'); doc.setTextColor(40);
   }
   y += 6;
 
@@ -341,16 +343,6 @@ export async function buildApplicationPdf({ receipt }) {
      disagree, and it costs no vertical space — it shares the heading bar. */
   doc.text(`Application No.  ${receipt.reference}`,
     PAGE.w - PAGE.margin - 3, y + 4.1, { align: 'right' });
-  /* The school's own register number, from the management software, under the
-     one the family quotes. Smaller and grey because it is the office's
-     business, not theirs — but printed, so the counter can find the online
-     record without asking anyone to read a screen. */
-  if (receipt.erpReference) {
-    doc.setFont('helvetica', 'normal'); doc.setFontSize(6.5); doc.setTextColor(110);
-    doc.text(`School register no. ${latin1(receipt.erpReference)}`,
-      PAGE.w - PAGE.margin - 3, y + 8.6, { align: 'right' });
-    doc.setFont('helvetica', 'bold'); doc.setFontSize(7.5); doc.setTextColor(40);
-  }
   doc.setFont('helvetica', 'normal'); doc.setFontSize(8); doc.setTextColor(60);
   doc.text('Documents verified:    [  ] Birth certificate    [  ] Aadhaar    [  ] Report card    [  ] Caste certificate',
     PAGE.margin + 3, y + 11);
